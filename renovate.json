@@ -17,6 +17,12 @@
   ],
   "packageRules": [
     {
+      "description": "MariaDB LTS releases only: 11.8, then the .3 of each major from 12 on",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["mariadb"],
+      "allowedVersions": "/^(11\\.8|(1[2-9]|[2-9]\\d)\\.3)$/"
+    },
+    {
       "description": "One PR for the supporting services of the test stack",
       "matchManagers": [
         "docker-compose"
