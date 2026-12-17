@@ -66,9 +66,11 @@ test/integration/kanka.sh down
 To run the end-to-end test against the pinned Azgaar that CI uses instead of the live site:
 
 ```sh
+test/integration/kanka.sh up
 test/integration/azgaar.sh up
 AZGAAR_URL=http://localhost:18090/ npm run test:e2e
 test/integration/azgaar.sh down
+test/integration/kanka.sh down
 ```
 
 `api.localhost` has to resolve to `127.0.0.1` (it does out of the box on most systems).
