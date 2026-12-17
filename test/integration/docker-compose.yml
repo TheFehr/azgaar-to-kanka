@@ -9,7 +9,7 @@ services:
       redis: {condition: service_started}
       meilisearch: {condition: service_started}
   mariadb:
-    image: mariadb:11.8
+    image: mariadb:12.3
     environment: {MYSQL_DATABASE: kanka, MYSQL_USER: kanka, MYSQL_PASSWORD: localtest, MYSQL_ROOT_PASSWORD: localtest}
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
