@@ -7,6 +7,14 @@
   "ignorePaths": [
     "**/node_modules/**"
   ],
+  "customManagers": [
+    {
+      "description": "Azgaar release used by the end-to-end test",
+      "customType": "regex",
+      "managerFilePatterns": ["/^test/integration/azgaar\\.sh$/"],
+      "matchStrings": ["# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\nversion=(?<currentValue>\\S+)"]
+    }
+  ],
   "packageRules": [
     {
       "description": "One PR for the supporting services of the test stack",

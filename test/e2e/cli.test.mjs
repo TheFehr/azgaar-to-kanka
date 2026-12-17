@@ -1,4 +1,5 @@
-// Full run: real Azgaar, real browser, real Kanka. Needs network and test/integration/kanka.sh up
+// Full run: real Azgaar, real browser, real Kanka. Needs test/integration/kanka.sh up.
+// Uses the live Azgaar unless AZGAAR_URL points elsewhere (see test/integration/azgaar.sh)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -15,6 +16,7 @@ test("imports a generated world end to end", { timeout: 300_000 }, async () => {
   execFileSync(process.execPath, [
     fileURLToPath(new URL("../../dist/cli.js", import.meta.url)),
     "--seed", "424242", "--campaign", "1", "--api-url", api, "--rpm", "6000", "--width", "1200", "--apply",
+    ...(process.env.AZGAAR_URL ? ["--azgaar-url", process.env.AZGAAR_URL] : []),
   ], { stdio: "inherit", env: { ...process.env, KANKA_TOKEN: token } });
   const { map: ref, saved } = await findImport(new Kanka(api, "1", token, 6000), "seed:424242");
   const get = async (path) => {

@@ -5,7 +5,7 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    # Azgaar is loaded live, so catch upstream changes even when nothing changes here
+    # Only the scheduled run uses the live Azgaar, to notice outages or breaking changes there without blocking PRs
     - cron: "17 5 * * 1"
   workflow_dispatch:
 
@@ -69,11 +69,18 @@ jobs:
       - run: test/integration/kanka.sh up
       - run: npm run test:integration
       - run: npx playwright-core install --with-deps chromium
+      - name: Start the pinned Azgaar
+        if: github.event_name != 'schedule'
+        run: |
+          test/integration/azgaar.sh up
+          echo "AZGAAR_URL=http://localhost:18090/" >> "$GITHUB_ENV"
       - run: npm run test:e2e
       - if: failure()
         run: test/integration/kanka.sh logs
       - if: always()
-        run: test/integration/kanka.sh down
+        run: |
+          test/integration/azgaar.sh down
+          test/integration/kanka.sh down
 
   badge:
     needs: [versions, kanka]
