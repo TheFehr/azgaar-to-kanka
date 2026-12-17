@@ -3,7 +3,7 @@ import { writeFileSync, mkdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
 import { loadWorld } from "./azgaar.js";
-import { describe, loadSaved, runImport, type ImportOptions } from "./import.js";
+import { describe, findImport, runImport, type ImportOptions } from "./import.js";
 import { Kanka } from "./kanka.js";
 
 const help = `Import an Azgaar Fantasy Map Generator world into Kanka.
@@ -23,7 +23,6 @@ Options:
   --public            Don't make the imported content private
   --width <px>        Image width, default 4096
   --rpm <n>           Requests per minute, default 30 (kanka.io limit; 90 for subscribers)
-  --state <file>      Where imported ids are remembered, default <name>.kanka.json
   --preview <dir>     Also write the rendered PNGs to this directory
   --azgaar-url <url>  default https://azgaar.github.io/Fantasy-Map-Generator/
 `;
@@ -34,7 +33,7 @@ async function main() {
     options: {
       campaign: { type: "string" }, apply: { type: "boolean" }, "api-url": { type: "string", default: "https://api.kanka.io/1.0" },
       name: { type: "string" }, towns: { type: "string", default: "capitals" }, public: { type: "boolean" },
-      width: { type: "string", default: "4096" }, rpm: { type: "string", default: "30" }, state: { type: "string" },
+      width: { type: "string", default: "4096" }, rpm: { type: "string", default: "30" },
       preview: { type: "string" }, seed: { type: "string" },
       "azgaar-url": { type: "string", default: "https://azgaar.github.io/Fantasy-Map-Generator/" },
       help: { type: "boolean", short: "h" },
@@ -49,23 +48,21 @@ async function main() {
   const file = positionals[0];
   const name = v.name ?? (file ? basename(file).replace(/\.map$/i, "") : `Azgaar ${v.seed}`);
   const log = (m: string) => console.log(m);
-  const o: ImportOptions = { name, towns, isPublic: !!v.public, stateFile: v.state ?? `${name}.kanka.json`, log };
+  const o: ImportOptions = { name, towns, isPublic: !!v.public, log };
 
-  let api: Kanka | undefined;
-  if (v.apply) {
-    if (!v.campaign) throw new Error("--campaign is required with --apply");
-    const token = process.env.KANKA_TOKEN;
-    if (!token) throw new Error("Set KANKA_TOKEN to your Kanka API token");
-    api = new Kanka(v["api-url"], v.campaign, token, rpm);
-  }
+  const token = process.env.KANKA_TOKEN;
+  if (v.apply && !v.campaign) throw new Error("--campaign is required with --apply");
+  if (v.apply && !token) throw new Error("Set KANKA_TOKEN to your Kanka API token");
+  // A dry run with a campaign and token reads Kanka to tell an update from a first import
+  const api = v.campaign && token ? new Kanka(v["api-url"], v.campaign, token, rpm) : undefined;
 
   const world = await loadWorld({ file, seed: v.seed, azgaarUrl: v["azgaar-url"], imageWidth: width, log });
   if (v.preview) {
     mkdirSync(v.preview, { recursive: true });
     for (const [k, png] of Object.entries(world.images)) writeFileSync(join(v.preview, `${k}.png`), png);
   }
-  console.log(describe(world, o, loadSaved(o.stateFile)));
-  if (!api) return console.log("\nDry run. Add --apply to write to Kanka.");
+  console.log(describe(world, o, api ? await findImport(api, world.id) : null));
+  if (!api || !v.apply) return console.log("\nDry run. Add --apply to write to Kanka.");
   await runImport(world, api, o);
   console.log("Done.");
 }
