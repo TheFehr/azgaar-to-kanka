@@ -130,15 +130,16 @@ export async function runImport(world: World, api: Kanka, o: ImportOptions) {
   try {
     if (existing) await forgetDeleted(api, map, saved);
     await sync(world, api, o, map, saved, save);
+    await flush();
   } catch (e) {
     await flush().catch((f) => o.log(`Could not save the import state: ${f instanceof Error ? f.message : f}`));
     throw e;
   }
-  await flush();
   return map;
 }
 
 async function forgetDeleted(api: Kanka, map: Ref, saved: Saved) {
+  if (saved.layer && !(await api.list(`/maps/${map.id}/map_layers`)).some((l) => l.id === saved.layer!.id)) delete saved.layer;
   if (Object.keys(saved.groups).length) {
     const groups = new Set((await api.list(`/maps/${map.id}/map_groups`)).map((g) => g.id));
     for (const [name, id] of Object.entries(saved.groups)) if (!groups.has(id)) delete saved.groups[name];

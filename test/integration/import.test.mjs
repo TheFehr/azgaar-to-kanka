@@ -223,14 +223,30 @@ describe("import into Kanka", { timeout: 180_000 }, () => {
       await assert.rejects(runImport(world, api, opts), /post is gone/);
       assert.equal((await all("/maps")).length, 1);
     });
-    it("recreates a layer deleted in Kanka", async () => {
-      const s = state();
-      await api.request("DELETE", `/maps/${s.map.id}/map_layers/${s.layer.id}`);
-      world.images.political = png(140);
-      await run();
-      const layers = await all(`/maps/${s.map.id}/map_layers`);
-      assert.deepEqual(layers.map((l) => l.id), [state().layer.id]);
-      assert.notEqual(state().layer.id, s.layer.id);
+    for (const [when, change] of [["unchanged", () => {}], ["changed", () => (world.images.political = png(140))]])
+      it(`recreates a layer deleted in Kanka (${when} image)`, async () => {
+        const s = state();
+        await api.request("DELETE", `/maps/${s.map.id}/map_layers/${s.layer.id}`);
+        change();
+        await run();
+        const layers = await all(`/maps/${s.map.id}/map_layers`);
+        assert.deepEqual(layers.map((l) => l.id), [state().layer.id]);
+        assert.notEqual(state().layer.id, s.layer.id);
+      });
+    it("retries the final state write once", async () => {
+      const flaky = Object.create(api);
+      let failed = false;
+      flaky.request = (method, path, body) => {
+        if (!failed && method === "PUT" && path.includes("/posts/")) {
+          failed = true;
+          return Promise.reject(new Error("connection lost"));
+        }
+        return api.request(method, path, body);
+      };
+      world.states[0].rings.pop();
+      await assert.rejects(runImport(world, flaky, opts), /connection lost/);
+      imported = await findImport(api, world.id);
+      assert.equal(state().markers["state:1:1"], undefined);
     });
     it("recreates a group deleted in Kanka", async () => {
       const s = state();
