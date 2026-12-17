@@ -1,0 +1,105 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Azgaar is loaded live, so catch upstream changes even when nothing changes here
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  versions:
+    runs-on: ubuntu-latest
+    outputs:
+      kanka: ${{ steps.find.outputs.kanka }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - id: find
+        run: |
+          v=$(node test/integration/versions.mjs 3)
+          echo "kanka=$v" >> "$GITHUB_OUTPUT"
+
+  kanka:
+    needs: versions
+    name: Kanka CE ${{ matrix.kanka }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        kanka: ${{ fromJSON(needs.versions.outputs.kanka) }}
+    env:
+      KANKA_VERSION: ${{ matrix.kanka }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: echo "127.0.0.1 api.localhost" | sudo tee -a /etc/hosts
+      - run: test/integration/kanka.sh up
+      - run: npm run test:integration
+      - run: npx playwright-core install --with-deps chromium
+      - run: npm run test:e2e
+      - if: failure()
+        run: test/integration/kanka.sh logs
+      - if: always()
+        run: test/integration/kanka.sh down
+
+  badge:
+    needs: [versions, kanka]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: badge
+    steps:
+      - name: Publish the tested versions for the README badge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSIONS: ${{ needs.versions.outputs.kanka }}
+        run: |
+          gh auth setup-git
+          url="https://github.com/$GITHUB_REPOSITORY.git"
+          if git ls-remote --exit-code --heads "$url" badges > /dev/null; then
+            git clone --depth 1 --branch badges "$url" badges
+          else
+            git init -b badges badges
+            git -C badges remote add origin "$url"
+          fi
+          cd badges
+          jq -n --argjson v "$VERSIONS" '{schemaVersion: 1, label: "tested with Kanka CE", message: ($v | join(" · ")), color: "brightgreen"}' > kanka.json
+          git add kanka.json
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Update tested Kanka versions"
+          git push origin badges

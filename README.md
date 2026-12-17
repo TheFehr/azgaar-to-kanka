@@ -1,0 +1,66 @@
+# azgaar-to-kanka
+
+Import a world from [Azgaar's Fantasy Map Generator](https://azgaar.github.io/Fantasy-Map-Generator/) into [Kanka](https://kanka.io).
+
+![An imported world in Kanka](docs/kanka.png)
+
+From a `.map` file it creates:
+
+- a Kanka map with a biome base image and a political layer, both without labels
+- a location per state, with its borders as clickable areas on the map
+- a location and pin per capital (or per town with `--towns all`)
+
+Everything is private until you pass `--public` or change it in Kanka.
+
+[![Tested with Kanka CE](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/TheFehr/azgaar-to-kanka/badges/kanka.json)](https://github.com/TheFehr/azgaar-to-kanka/actions/workflows/test.yml)
+
+Tested automatically against the three latest releases of Kanka Community Edition.
+
+## Usage
+
+You need Node 20+ and Chromium for Playwright (`npx playwright-core install chromium`, or point `A2K_CHROMIUM` at a binary).
+
+```sh
+export KANKA_TOKEN=...   # Kanka > Settings > API
+
+# dry run: renders and prints what would happen, writes nothing to Kanka
+npx azgaar-to-kanka my-world.map --preview ./preview
+
+# import
+npx azgaar-to-kanka my-world.map --campaign 12345 --apply
+```
+
+No world at hand? Use `--seed 424242` instead of a file to import a generated one.
+
+For a self-hosted Kanka, add `--api-url https://<your-api-host>/1.0`. Run with `--help` for all options.
+
+## Re-running
+
+The ids of everything created are stored in `<name>.kanka.json`. Keep that file: running the import again updates the same map instead of creating a second one. Locations are only created once, so what you write on them is never overwritten. Borders and pins created by the importer are updated or removed to match the map file.
+
+## Notes
+
+- **Not yet tested against kanka.io.**
+- State borders need a **premium campaign**: Kanka doesn't draw area markers otherwise. Non-premium campaigns also get only one marker group.
+- The default request rate is 30/minute, kanka.io's limit. Subscribers can use `--rpm 90`. `--towns all` on a big world takes a long time.
+- Kanka plans limit upload size and map features. Use `--width` for smaller images.
+- Layer images have no direct upload endpoint, so the importer uploads them through a temporary private note and deletes the note again.
+- The world is loaded in Azgaar itself, in a headless browser (`--azgaar-url` to use your own instance).
+
+## Development
+
+```sh
+npm ci
+npm test                            # unit tests
+
+test/integration/kanka.sh up        # newest Kanka in Docker (or KANKA_VERSION=3.17 ...)
+npm run test:integration            # importer against that Kanka
+npm run test:e2e                    # full CLI run: Azgaar + Chromium + Kanka
+test/integration/kanka.sh down
+```
+
+`api.localhost` has to resolve to `127.0.0.1` (it does out of the box on most systems).
+
+## License
+
+MIT. Not affiliated with Kanka or Azgaar.

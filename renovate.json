@@ -1,0 +1,19 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "ignorePaths": [
+    "**/node_modules/**"
+  ],
+  "packageRules": [
+    {
+      "description": "One PR for the supporting services of the test stack",
+      "matchManagers": [
+        "docker-compose"
+      ],
+      "groupName": "integration test images"
+    }
+  ]
+}

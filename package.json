@@ -1,0 +1,34 @@
+{
+  "name": "azgaar-to-kanka",
+  "version": "0.1.0",
+  "description": "Import Azgaar Fantasy Map Generator worlds into Kanka",
+  "scripts": {
+    "build": "tsc",
+    "test": "tsc && node --test test/*.test.mjs",
+    "prepack": "npm run build",
+    "test:integration": "tsc && node --test test/integration/*.test.mjs",
+    "test:e2e": "tsc && node --test test/e2e/*.test.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "playwright-core": "^1.66.0",
+    "pngjs": "^7.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/pngjs": "^6.0.5",
+    "typescript": "^7.0.2"
+  },
+  "bin": {
+    "azgaar-to-kanka": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}

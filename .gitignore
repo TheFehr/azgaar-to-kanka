@@ -1,0 +1,6 @@
+node_modules
+dist
+*.kanka.json
+*.kanka.json.tmp
+test/integration/.env
+test/integration/.token

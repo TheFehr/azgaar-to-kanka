@@ -1,0 +1,23 @@
+services:
+  kanka:
+    image: ghcr.io/kanka-ce/kanka-ce:${KANKA_VERSION:?set by kanka.sh}
+    ports: ['127.0.0.1:${KANKA_TEST_PORT:-18081}:80']
+    environment: {PUID: 1000, PGID: 1000, TZ: Etc/UTC}
+    volumes: ['storage:/app/www/storage', './.env:/app/www/.env']
+    depends_on:
+      mariadb: {condition: service_healthy}
+      redis: {condition: service_started}
+      meilisearch: {condition: service_started}
+  mariadb:
+    image: mariadb:11.8
+    environment: {MYSQL_DATABASE: kanka, MYSQL_USER: kanka, MYSQL_PASSWORD: localtest, MYSQL_ROOT_PASSWORD: localtest}
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 40
+  redis:
+    image: redis:8.12-alpine
+  meilisearch:
+    image: getmeili/meilisearch:v1.60.1
+    environment: {MEILI_NO_ANALYTICS: "true", MEILI_MASTER_KEY: localtest-meilisearch-key}
+volumes: {storage: {}}
