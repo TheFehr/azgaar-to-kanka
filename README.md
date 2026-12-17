@@ -59,7 +59,17 @@ npm test                            # unit tests
 
 test/integration/kanka.sh up        # newest Kanka in Docker (or KANKA_VERSION=3.17 ...)
 npm run test:integration            # importer against that Kanka
-npm run test:e2e                    # full CLI run: Azgaar + Chromium + Kanka
+npm run test:e2e                    # full CLI run: live Azgaar + Chromium + Kanka
+test/integration/kanka.sh down
+```
+
+To run the end-to-end test against the pinned Azgaar that CI uses instead of the live site:
+
+```sh
+test/integration/kanka.sh up
+test/integration/azgaar.sh up
+AZGAAR_URL=http://localhost:18090/ npm run test:e2e
+test/integration/azgaar.sh down
 test/integration/kanka.sh down
 ```
 
