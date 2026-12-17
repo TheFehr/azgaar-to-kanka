@@ -36,7 +36,11 @@ For a self-hosted Kanka, add `--api-url https://<your-api-host>/1.0`. Run with `
 
 ## Re-running
 
-The ids of everything created are stored in `<name>.kanka.json`. Keep that file: running the import again updates the same map instead of creating a second one. Locations are only created once, so what you write on them is never overwritten. Borders and pins created by the importer are updated or removed to match the map file.
+Run the same command again to update the same map, from any machine. The importer finds the map by the `azgaar-id` property it put on it (Azgaar's own id for the world) and keeps track of what it created in an admin-only post on the map, "azgaar-to-kanka state". Leave both in place.
+
+Locations are never overwritten, so what you write on them stays. A location you delete is created again. Borders and pins created by the importer are updated or removed to match the map file.
+
+Add `--campaign` and `KANKA_TOKEN` to a dry run to see what an update would do.
 
 ## Notes
 

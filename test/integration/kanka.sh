@@ -52,7 +52,9 @@ EOF
     chmod 666 .env
     dc up -d
     for i in $(seq 90); do
-      if dc logs kanka 2>&1 | grep -q 'ls.io-init. done'; then break; fi
+      # not piped: with pipefail, grep -q exiting early would fail the pipeline
+      logs=$(dc logs kanka 2>&1)
+      if grep -q 'ls.io-init. done' <<<"$logs"; then break; fi
       if [ "$i" = 90 ]; then echo "Kanka did not become ready" >&2; dc logs kanka | tail -50 >&2; exit 1; fi
       sleep 4
     done

@@ -19,6 +19,8 @@ export interface Town {
   y: number;
 }
 export interface World {
+  /** Stays the same across edits and re-saves of one Azgaar world */
+  id: string;
   width: number;
   height: number;
   states: State[];
@@ -32,6 +34,14 @@ export interface LoadOptions {
   azgaarUrl: string;
   imageWidth: number;
   log: (msg: string) => void;
+}
+
+export function worldId(o: { file?: string; seed?: string }): string {
+  if (!o.file) return `seed:${o.seed}`;
+  // version|license|date|seed|width|height|mapId
+  const header = readFileSync(o.file, "utf8").split(/\r?\n/, 1)[0].split("|");
+  if (!(Number(header[4]) > 0)) throw new Error(`${o.file} does not look like an Azgaar .map file`);
+  return header[6] || `seed:${header[3]}:${header[4]}x${header[5]}`;
 }
 
 async function launch(): Promise<Browser> {
@@ -149,6 +159,7 @@ export async function loadWorld(o: LoadOptions): Promise<World> {
     }
     const minArea = (raw.width * raw.height) / 200_000;
     return {
+      id: worldId(o),
       width: imgW,
       height: imgH,
       images,

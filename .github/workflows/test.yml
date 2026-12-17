@@ -103,3 +103,11 @@ jobs:
           git diff --cached --quiet && exit 0
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Update tested Kanka versions"
           git push origin badges
+
+  # Single check for branch protection; the matrix job names change with new Kanka releases
+  tests-passed:
+    if: always()
+    needs: [unit, versions, kanka]
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.unit.result }} ${{ needs.versions.result }} ${{ needs.kanka.result }}" = "success success success"

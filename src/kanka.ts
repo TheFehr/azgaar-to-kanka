@@ -16,6 +16,20 @@ export class Kanka {
   }
 
   async request(method: string, path: string, body?: object | FormData): Promise<any> {
+    return (await this.send(method, path, body))?.data;
+  }
+
+  /** All items of a paginated list endpoint. */
+  async list(path: string): Promise<any[]> {
+    const out: any[] = [];
+    for (let page = 1; ; page++) {
+      const json = await this.send("GET", `${path}${path.includes("?") ? "&" : "?"}page=${page}`);
+      out.push(...json.data);
+      if (!(page < json.meta?.last_page)) return out;
+    }
+  }
+
+  private async send(method: string, path: string, body?: object | FormData): Promise<any> {
     for (let attempt = 0; ; attempt++) {
       const wait = this.nextSlot - Date.now();
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
@@ -38,7 +52,7 @@ export class Kanka {
       // Kanka reports some failures, such as plan limits, as 200 with an error field
       const json = JSON.parse(text);
       if (json.error && json.data === undefined) throw new KankaError(`${method} ${path} failed: ${json.error}`, res.status);
-      return json.data;
+      return json;
     }
   }
 
@@ -50,12 +64,14 @@ export class Kanka {
   }
 
   /** Kanka has no direct upload for layer images: put the file in the gallery through a temporary private note. */
-  async galleryImage(png: Buffer): Promise<string> {
+  async galleryImage(png: Buffer, warn: (msg: string) => void = console.warn): Promise<string> {
     const note = await this.request("POST", "/notes", { name: "azgaar-to-kanka upload (safe to delete)", is_private: true });
     try {
       return await this.uploadImage(note.entity_id, png);
     } finally {
-      await this.request("DELETE", `/notes/${note.id}`);
+      // Must not replace the upload's own result or error
+      await this.request("DELETE", `/notes/${note.id}`).catch((e) =>
+        warn(`Could not delete the temporary note ${note.id}, you can delete it in Kanka: ${e instanceof Error ? e.message : e}`));
     }
   }
 }

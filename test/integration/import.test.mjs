@@ -1,12 +1,10 @@
 // Runs the importer against a real Kanka. Start one with test/integration/kanka.sh up
 import { describe, it, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { PNG } from "pngjs";
 import { Kanka, KankaError } from "../../dist/kanka.js";
-import { runImport, loadSaved } from "../../dist/import.js";
+import { runImport, findImport } from "../../dist/import.js";
 
 const port = process.env.KANKA_TEST_PORT || 18081;
 const token = readFileSync(new URL(".token", import.meta.url), "utf8").trim();
@@ -24,6 +22,7 @@ function png(shade, width = 400, height = 200) {
 function makeWorld() {
   const square = (x, y) => [[x, y], [x + 50, y], [x + 50, y + 50], [x, y + 50]];
   return {
+    id: "1775657590327",
     width: 400, height: 200,
     images: { biomes: png(60), political: png(120) },
     states: [
@@ -40,9 +39,12 @@ function makeWorld() {
 const all = (path) => api.request("GET", path);
 
 describe("import into Kanka", { timeout: 180_000 }, () => {
-  let world, opts;
-  const run = () => runImport(world, api, opts);
-  const state = () => loadSaved(opts.stateFile);
+  let world, opts, imported;
+  const run = async (client = api) => {
+    await runImport(world, client, opts);
+    imported = await findImport(api, world.id);
+  };
+  const state = () => ({ map: imported.map, ...imported.saved });
   const markers = () => all(`/maps/${state().map.id}/map_markers`);
   const marker = async (key) => (await markers()).find((m) => m.id === state().markers[key].id);
 
@@ -53,8 +55,7 @@ describe("import into Kanka", { timeout: 180_000 }, () => {
     for (const kind of ["maps", "locations", "notes"])
       for (const e of await all(`/${kind}`)) await api.request("DELETE", `/${kind}/${e.id}`);
     world = makeWorld();
-    opts = { name: "Test world", towns: "capitals", isPublic: false, log: () => {},
-      stateFile: join(mkdtempSync(join(tmpdir(), "a2k-")), "state.json") };
+    opts = { name: "Test world", towns: "capitals", isPublic: false, log: () => {} };
     await run();
   });
 
@@ -79,13 +80,12 @@ describe("import into Kanka", { timeout: 180_000 }, () => {
   it("imports markers ungrouped when the plan's group limit is reached", async () => {
     for (const g of await all(`/maps/${state().map.id}/map_groups`)) await api.request("DELETE", `/maps/${state().map.id}/map_groups/${g.id}`);
     await api.request("DELETE", `/maps/${state().map.id}`);
-    opts.stateFile += ".limited";
     const limited = Object.create(api);
     limited.request = (method, path, body) =>
       method === "POST" && path.endsWith("/map_groups")
         ? Promise.reject(new KankaError("failed: Max amount of map groups reached", 200))
         : api.request(method, path, body);
-    await runImport(world, limited, opts);
+    await run(limited);
     assert.deepEqual(state().groups, {});
     assert.equal((await markers()).length, 5);
   });
@@ -101,6 +101,16 @@ describe("import into Kanka", { timeout: 180_000 }, () => {
     for (const m of await markers()) assert.equal(m.visibility_id, 2);
     for (const l of await all("/locations")) assert.equal(l.is_private, true);
     assert.equal((await all(`/maps/${state().map.id}`)).is_private, true);
+  });
+  it("keeps the id in a private property and the state in an admin-only post, also with --public", async () => {
+    world.id = "public-world";
+    opts.isPublic = true;
+    await run();
+    const { entity_id } = state().map;
+    const props = await all(`/entities/${entity_id}/attributes`);
+    assert.deepEqual(props.map((p) => [p.name, p.value, p.is_private]), [["azgaar-id", "public-world", true]]);
+    const posts = await all(`/entities/${entity_id}/posts`);
+    assert.deepEqual(posts.map((p) => [p.name, p.visibility_id]), [["azgaar-to-kanka state", 2]]);
   });
   it("nests capitals under their state", async () => {
     const s = state();
@@ -194,9 +204,48 @@ describe("import into Kanka", { timeout: 180_000 }, () => {
       assert.equal((await markers()).length, 7);
       assert.equal((await all("/locations")).length, 6);
     });
-    it("refuses to reuse a state file for another campaign", async () => {
-      const other = new Kanka(`http://api.localhost:${port}/1.0`, "999", token, 6000);
-      await assert.rejects(runImport(world, other, opts), /belongs to/);
+    it("finds the map again after it was renamed in Kanka", async () => {
+      const { id } = state().map;
+      await api.request("PUT", `/maps/${id}`, { name: "Renamed" });
+      await run();
+      assert.deepEqual((await all("/maps")).map((m) => m.id), [id]);
+    });
+    it("imports a different world into its own map", async () => {
+      const first = state().map.id;
+      world.id = "999";
+      await run();
+      assert.notEqual(state().map.id, first);
+      assert.equal((await all("/maps")).length, 2);
+    });
+    it("refuses to guess when the state post is gone", async () => {
+      const { entity_id } = state().map;
+      await api.request("DELETE", `/entities/${entity_id}/posts/${imported.post}`);
+      await assert.rejects(runImport(world, api, opts), /post is gone/);
+      assert.equal((await all("/maps")).length, 1);
+    });
+    it("recreates a layer deleted in Kanka", async () => {
+      const s = state();
+      await api.request("DELETE", `/maps/${s.map.id}/map_layers/${s.layer.id}`);
+      world.images.political = png(140);
+      await run();
+      const layers = await all(`/maps/${s.map.id}/map_layers`);
+      assert.deepEqual(layers.map((l) => l.id), [state().layer.id]);
+      assert.notEqual(state().layer.id, s.layer.id);
+    });
+    it("recreates a group deleted in Kanka", async () => {
+      const s = state();
+      await api.request("DELETE", `/maps/${s.map.id}/map_groups/${s.groups.States}`);
+      await run();
+      assert.ok(state().groups.States);
+      assert.notEqual(state().groups.States, s.groups.States);
+    });
+    it("recreates a location deleted in Kanka, with its pin", async () => {
+      const s = state();
+      await api.request("DELETE", `/locations/${s.locations["town:2"].id}`);
+      await run();
+      assert.notEqual(state().locations["town:2"].id, s.locations["town:2"].id);
+      assert.equal((await marker("town:2")).entity_id, state().locations["town:2"].entity_id);
+      assert.equal((await markers()).length, 5);
     });
   });
 });
