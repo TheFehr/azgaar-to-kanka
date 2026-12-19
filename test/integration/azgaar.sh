@@ -4,7 +4,7 @@
 #   test/integration/azgaar.sh down   removes the container
 set -euo pipefail
 # renovate: datasource=github-releases depName=Azgaar/Fantasy-Map-Generator
-version=v1.162.0
+version=v1.162.1
 port=${AZGAAR_TEST_PORT:-18090}
 name=azgaar-to-kanka-test-azgaar-$port
 
