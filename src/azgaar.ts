@@ -57,24 +57,17 @@ async function launch(): Promise<Browser> {
 async function open(page: Page, o: LoadOptions) {
   const url = new URL(o.azgaarUrl);
   url.searchParams.set("seed", o.seed ?? "1");
-  // With a file, start from an oddly sized throwaway map so we can tell when the file has replaced it
-  url.searchParams.set("width", o.file ? "801" : "1600");
-  url.searchParams.set("height", o.file ? "401" : "800");
-  const header = o.file ? readFileSync(o.file, "utf8").split(/\r?\n/, 1)[0].split("|") : [];
-  if (o.file && !(Number(header[4]) > 0)) throw new Error(`${o.file} does not look like an Azgaar .map file`);
+  url.searchParams.set("width", "1600");
+  url.searchParams.set("height", "800");
+  if (o.file) worldId(o); // reject a wrong file before loading anything
   await page.goto(url.href, { timeout: 120_000 });
-  const ready = () =>
-    page.waitForFunction("window.FMG?.pack?.states?.length > 0", undefined, { timeout: 120_000 });
-  await ready();
+  // Azgaar adds a map to its history once the map is fully drawn: first the generated one, then the file
+  const drawn = (maps: number) =>
+    page.waitForFunction((n) => (window as any).FMG?.mapHistory.length >= n, maps, { timeout: 180_000 });
+  await drawn(1);
   if (o.file) {
-    await page.evaluate(() => { (window as any).a2kThrowaway = (window as any).FMG.pack.burgs; });
     await page.locator("#mapToLoad").setInputFiles(o.file);
-    await page.waitForFunction((w) => {
-      const { FMG, a2kThrowaway } = window as any;
-      return FMG.pack.burgs !== a2kThrowaway && FMG.options.map.graph.width === w;
-    }, Number(header[4]), { timeout: 180_000 });
-    await ready();
-    await page.waitForTimeout(5000);
+    await drawn(2);
   }
   await page.waitForTimeout(3000);
 }
