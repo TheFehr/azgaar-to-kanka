@@ -17,6 +17,11 @@
   ],
   "packageRules": [
     {
+      "description": "Merge minor and patch updates once the tests pass; major ones stay manual",
+      "matchUpdateTypes": ["minor", "patch"],
+      "automerge": true
+    },
+    {
       "description": "MariaDB LTS releases only: 11.8, then the .3 of each major from 12 on",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["mariadb"],
