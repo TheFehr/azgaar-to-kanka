@@ -18,6 +18,6 @@ services:
   redis:
     image: redis:8.12-alpine
   meilisearch:
-    image: getmeili/meilisearch:v1.60.1
+    image: getmeili/meilisearch:v1.60.2
     environment: {MEILI_NO_ANALYTICS: "true", MEILI_MASTER_KEY: localtest-meilisearch-key}
 volumes: {storage: {}}
