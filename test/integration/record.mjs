@@ -24,7 +24,10 @@ What each release of azgaar-to-kanka was tested with. Updated by CI, newest firs
 | :-- | :-- | :-- | :-- |
 `;
 const rows = existsSync(table) ? readFileSync(table, "utf8").split("\n").filter((l) => /^\| \d/.test(l)) : [];
-if (flags.includes("--pinned") && flags.includes("--release") && !rows.some((r) => r.startsWith(`| ${version} |`))) {
+// The release workflow skips a release whose version no longer matches Azgaar's major.minor
+const minor = (v) => v.split(".", 2).join(".");
+const released = flags.includes("--release") && minor(version) === minor(azgaarVersion);
+if (flags.includes("--pinned") && released && !rows.some((r) => r.startsWith(`| ${version} |`))) {
   rows.unshift(`| ${version} | ${azgaarVersion} | ${kanka.join(", ")} | ${new Date().toISOString().slice(0, 10)} |`);
 }
 writeFileSync(table, head + rows.map((r) => r + "\n").join(""));
