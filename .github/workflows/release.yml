@@ -16,6 +16,7 @@ permissions:
 concurrency:
   group: release
   cancel-in-progress: false
+  queue: max # a later push must not replace the pending run that tags a release
 
 jobs:
   release:

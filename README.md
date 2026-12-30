@@ -79,7 +79,7 @@ test/integration/kanka.sh down
 
 The version follows the Azgaar release this package was last tested with: `1.164.x` goes with Azgaar 1.164. The last number is this package's own counter, so every change here, including a breaking one, only raises that. Breaking changes are called out in the release notes.
 
-When a new Azgaar version passes the tests, the next release is `<major>.<minor>.0`. Releases are made automatically every night if something changed.
+Every new Azgaar version that passes the tests gets a release. A new major or minor version makes it `<major>.<minor>.0`; an Azgaar patch raises the last number like any other change. Releases are made automatically every night if something changed.
 
 ## License
 
