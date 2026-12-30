@@ -4,3 +4,4 @@ What each release of azgaar-to-kanka was tested with. Updated by CI, newest firs
 
 | azgaar-to-kanka | Azgaar | Kanka CE | Tested on |
 | :-- | :-- | :-- | :-- |
+| 1.164.1 | 1.164.0 | 4.1, 3.17, 3.15 | 2026-12-30 |
