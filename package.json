@@ -9,9 +9,19 @@
     "test:integration": "tsc && node --test test/integration/*.test.mjs",
     "test:e2e": "tsc && node --test test/e2e/*.test.mjs"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "azgaar",
+    "fantasy-map-generator",
+    "kanka",
+    "worldbuilding",
+    "rpg"
+  ],
+  "author": "Philipp Fehr",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TheFehr/azgaar-to-kanka.git"
+  },
   "type": "module",
   "dependencies": {
     "playwright-core": "^1.66.0",

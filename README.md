@@ -75,6 +75,10 @@ test/integration/kanka.sh down
 
 `api.localhost` has to resolve to `127.0.0.1` (it does out of the box on most systems).
 
+### Releases
+
+Every night, `release.yml` opens a release PR if anything but dependency updates landed since the last version. The PR merges itself once the tests pass, which tags the commit and publishes it to npm. Run the workflow by hand to release a minor or major version.
+
 ## License
 
 MIT. Not affiliated with Kanka or Azgaar.
