@@ -88,6 +88,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: read
     concurrency:
       group: badge
     steps:
@@ -110,9 +111,9 @@ jobs:
           flags=()
           # The scheduled run tests the live Azgaar, whose version is unknown
           [ "$GITHUB_EVENT_NAME" = schedule ] || flags+=(--pinned)
-          # A release is tagged on its merge commit, minutes before the tests get here
-          tag=$(git ls-remote "$url" "refs/tags/$(jq -r .version package.json)" | cut -f1)
-          [ "$tag" != "$GITHUB_SHA" ] || flags+=(--release)
+          # The release workflow recognises a merged release PR by this label too. Its tag may not exist yet.
+          release=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq 'any(.[].labels[]; .name == "release")')
+          [ "$release" != true ] || flags+=(--release)
           node test/integration/record.mjs badges "$VERSIONS" "${flags[@]}"
           cd badges
           git add kanka.json tested-versions.md
