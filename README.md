@@ -12,9 +12,12 @@ From a `.map` file it creates:
 
 Everything is private until you pass `--public` or change it in Kanka.
 
-[![Tested with Kanka CE](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/TheFehr/azgaar-to-kanka/badges/kanka.json)](https://github.com/TheFehr/azgaar-to-kanka/actions/workflows/test.yml)
+Latest tested:
 
-Tested automatically against the three latest releases of Kanka Community Edition.
+[![Tested with Azgaar](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/TheFehr/azgaar-to-kanka/badges/azgaar.json)](https://github.com/TheFehr/azgaar-to-kanka/blob/badges/tested-versions.md)
+[![Tested with Kanka CE](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/TheFehr/azgaar-to-kanka/badges/kanka.json)](https://github.com/TheFehr/azgaar-to-kanka/blob/badges/tested-versions.md)
+
+Tested automatically against the three latest releases of Kanka Community Edition. The [tested versions](https://github.com/TheFehr/azgaar-to-kanka/blob/badges/tested-versions.md) list what each release was tested with.
 
 ## Usage
 
