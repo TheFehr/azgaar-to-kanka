@@ -3,8 +3,7 @@
 #   test/integration/azgaar.sh up     builds and serves it on http://localhost:18090/
 #   test/integration/azgaar.sh down   removes the container
 set -euo pipefail
-# renovate: datasource=github-releases depName=Azgaar/Fantasy-Map-Generator
-version=v1.164.0
+version=v$(node -p 'require(process.argv[1]).azgaarVersion' "$(cd "$(dirname "$0")/../.." && pwd)/package.json")
 port=${AZGAAR_TEST_PORT:-18090}
 name=azgaar-to-kanka-test-azgaar-$port
 

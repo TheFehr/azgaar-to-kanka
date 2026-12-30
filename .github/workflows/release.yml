@@ -1,0 +1,26 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    # Off the hour on purpose: everyone's "0 0 * * *" jobs queue at once and run late.
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+  queue: max # a later push must not replace the pending run that tags a release
+
+jobs:
+  release:
+    uses: TheFehr/n8n-node-tooling/.github/workflows/release.yml@57af9d63d37f5ed7b87eb53b42cdaf2e6dfe99f7 # v1.3.0
+    secrets:
+      CLIENT_ID: ${{ secrets.CLIENT_ID }}
+      APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}

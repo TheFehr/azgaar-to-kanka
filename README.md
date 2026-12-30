@@ -75,6 +75,12 @@ test/integration/kanka.sh down
 
 `api.localhost` has to resolve to `127.0.0.1` (it does out of the box on most systems).
 
+## Versioning
+
+The version follows the Azgaar release this package was last tested with: `1.164.x` goes with Azgaar 1.164. The last number is this package's own counter, so every change here, including a breaking one, only raises that. Breaking changes are called out in the release notes.
+
+Every new Azgaar version that passes the tests gets a release. A new major or minor version makes it `<major>.<minor>.0`; an Azgaar patch raises the last number like any other change. Releases are made automatically every night if something changed.
+
 ## License
 
 MIT. Not affiliated with Kanka or Azgaar.

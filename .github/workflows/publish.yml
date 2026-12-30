@@ -1,0 +1,16 @@
+# Must stay named publish.yml: the package's npm Trusted Publisher names this file.
+name: Publish
+
+on:
+  push:
+    tags:
+      - "*.*.*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  publish:
+    uses: TheFehr/n8n-node-tooling/.github/workflows/publish.yml@57af9d63d37f5ed7b87eb53b42cdaf2e6dfe99f7 # v1.3.0
