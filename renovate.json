@@ -9,10 +9,13 @@
   ],
   "customManagers": [
     {
-      "description": "Azgaar release used by the end-to-end test",
+      "description": "Azgaar release this package is tested with and numbered after",
       "customType": "regex",
-      "managerFilePatterns": ["/^test/integration/azgaar\\.sh$/"],
-      "matchStrings": ["# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\nversion=(?<currentValue>\\S+)"]
+      "managerFilePatterns": ["/^package\\.json$/"],
+      "matchStrings": ["\"azgaarVersion\": \"(?<currentValue>[^\"]+)\""],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "Azgaar/Fantasy-Map-Generator",
+      "extractVersionTemplate": "^v(?<version>.+)$"
     }
   ],
   "packageRules": [

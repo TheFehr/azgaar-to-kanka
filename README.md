@@ -75,9 +75,11 @@ test/integration/kanka.sh down
 
 `api.localhost` has to resolve to `127.0.0.1` (it does out of the box on most systems).
 
-### Releases
+## Versioning
 
-Every night, `release.yml` opens a release PR if anything but dependency updates landed since the last version. The PR merges itself once the tests pass, which tags the commit and publishes it to npm. Run the workflow by hand to release a minor or major version.
+The version follows the Azgaar release this package was last tested with: `1.164.x` goes with Azgaar 1.164. The last number is this package's own counter, so every change here, including a breaking one, only raises that. Breaking changes are called out in the release notes.
+
+When a new Azgaar version passes the tests, the next release is `<major>.<minor>.0`. Releases are made automatically every night if something changed.
 
 ## License
 

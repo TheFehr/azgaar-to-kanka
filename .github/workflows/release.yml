@@ -1,152 +1,25 @@
-# Every night, if anyone but Renovate committed since the last tag: open a "release" PR that bumps the
-# version and the changelog, and let it merge itself. Merging it tags the commit, which starts publish.yml.
-# Run it by hand to release a minor or major version.
 name: Release
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   schedule:
-    - cron: "47 3 * * *"
+    # Off the hour on purpose: everyone's "0 0 * * *" jobs queue at once and run late.
+    - cron: "17 3 * * *"
   workflow_dispatch:
-    inputs:
-      bump:
-        description: Version part to bump
-        type: choice
-        options: [patch, minor, major]
-        default: patch
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: release
   cancel-in-progress: false
 
 jobs:
-  plan:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
-    outputs:
-      is_release_commit: ${{ steps.plan.outputs.is_release_commit }}
-      release: ${{ steps.plan.outputs.release }}
-      version: ${{ steps.plan.outputs.version }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ github.event_name == 'push' && github.sha || github.event.repository.default_branch }}
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: 24
-      - name: Plan
-        id: plan
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BUMP: ${{ inputs.bump || 'patch' }}
-        run: |
-          # By label, not commit message, so an edited merge title cannot break it
-          is_release=$(gh api "repos/$GITHUB_REPOSITORY/commits/$(git rev-parse HEAD)/pulls" \
-            --jq '[.[] | select(.labels[].name == "release")] | length > 0')
-          echo "is_release_commit=$is_release" >> "$GITHUB_OUTPUT"
-          last=$(git describe --tags --abbrev=0 2> /dev/null || true)
-          release=false
-          if [ "$is_release" != true ]; then
-            if [ -z "$last" ]; then
-              release=true # the first release keeps the version in package.json
-            elif git log "$last..HEAD" --format=%ae | grep -qvi renovate; then
-              release=true
-            fi
-          fi
-          [ -z "$last" ] || npm version "$BUMP" --no-git-tag-version --ignore-scripts > /dev/null
-          version=$(node -p "require('./package.json').version")
-          echo "Last tag '$last', next version $version, release=$release"
-          echo "release=$release" >> "$GITHUB_OUTPUT"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
-  release-pr:
-    needs: plan
-    if: github.event_name != 'push' && needs.plan.outputs.release == 'true'
-    runs-on: ubuntu-latest
-    env:
-      VERSION: ${{ needs.plan.outputs.version }}
-    steps:
-      # An app token, because what the default token creates does not start other workflows
-      - id: app
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
-        with:
-          client-id: ${{ secrets.CLIENT_ID }}
-          private-key: ${{ secrets.APP_PRIVATE_KEY }}
-          permission-contents: write
-          permission-pull-requests: write
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ github.event.repository.default_branch }}
-          fetch-depth: 0 # the changelog is built from the history and tags
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: 24
-      - name: Bump version and changelog
-        run: |
-          npm version "$VERSION" --no-git-tag-version --allow-same-version --ignore-scripts
-          npx --yes auto-changelog@2.7.0 -p
-      - name: Ensure the release label exists
-        env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
-        run: gh label create release --color 0e8a16 --description "Automated release PR" --repo "$GITHUB_REPOSITORY" 2> /dev/null || true
-      - id: pr
-        uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8
-        with:
-          token: ${{ steps.app.outputs.token }}
-          commit-message: Release ${{ needs.plan.outputs.version }}
-          title: Release ${{ needs.plan.outputs.version }}
-          body: Automated release. Merging this PR tags the commit and publishes ${{ needs.plan.outputs.version }} to npm.
-          add-paths: |
-            package.json
-            package-lock.json
-            CHANGELOG.md
-          branch: release/${{ needs.plan.outputs.version }}
-          base: ${{ github.event.repository.default_branch }}
-          delete-branch: true
-          sign-commits: true
-          labels: release
-      - name: Enable auto-merge
-        if: steps.pr.outputs.pull-request-number != ''
-        env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
-          PR_NUMBER: ${{ steps.pr.outputs.pull-request-number }}
-        run: gh pr merge --auto --squash --subject "Release $VERSION" "$PR_NUMBER" --repo "$GITHUB_REPOSITORY"
-
-  tag:
-    needs: plan
-    if: needs.plan.outputs.is_release_commit == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - id: app
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
-        with:
-          client-id: ${{ secrets.CLIENT_ID }}
-          private-key: ${{ secrets.APP_PRIVATE_KEY }}
-          permission-contents: write
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      # The release commit stays HEAD until the next push, so nightly runs get here again
-      - name: Tag the release commit
-        env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
-        run: |
-          version=$(node -p "require('./package.json').version")
-          git fetch --tags --quiet
-          if git rev-parse -q --verify "refs/tags/$version" > /dev/null; then
-            [ "$(git rev-list -n1 "$version")" = "$(git rev-parse HEAD)" ] && exit 0
-            echo "::error::Tag $version already exists on a different commit"
-            exit 1
-          fi
-          git tag "$version"
-          git push "https://x-access-token:${GH_TOKEN}@github.com/$GITHUB_REPOSITORY.git" "$version"
+  release:
+    uses: TheFehr/n8n-node-tooling/.github/workflows/release.yml@c9563c78f8a4023216c632e5ac7c6b2e82a32dd6 # v1.2.0
+    secrets:
+      CLIENT_ID: ${{ secrets.CLIENT_ID }}
+      APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}

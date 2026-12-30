@@ -1,11 +1,13 @@
 {
   "name": "azgaar-to-kanka",
-  "version": "0.1.0",
+  "version": "1.164.0",
+  "azgaarVersion": "1.164.0",
   "description": "Import Azgaar Fantasy Map Generator worlds into Kanka",
   "scripts": {
     "build": "tsc",
     "test": "tsc && node --test test/*.test.mjs",
     "prepack": "npm run build",
+    "release": "npm publish --provenance --access public",
     "test:integration": "tsc && node --test test/integration/*.test.mjs",
     "test:e2e": "tsc && node --test test/e2e/*.test.mjs"
   },
@@ -40,5 +42,18 @@
   ],
   "engines": {
     "node": ">=20"
+  },
+  "n8nNodeTooling": {
+    "upstream": {
+      "name": "Azgaar",
+      "source": {
+        "type": "github",
+        "repo": "Azgaar/Fantasy-Map-Generator"
+      },
+      "track": {
+        "type": "field",
+        "name": "azgaarVersion"
+      }
+    }
   }
 }
