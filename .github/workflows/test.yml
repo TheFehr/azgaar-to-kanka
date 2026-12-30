@@ -88,10 +88,14 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: read
     concurrency:
       group: badge
     steps:
-      - name: Publish the tested versions for the README badge
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Publish the tested versions for the README
         env:
           GH_TOKEN: ${{ github.token }}
           VERSIONS: ${{ needs.versions.outputs.kanka }}
@@ -104,11 +108,18 @@ jobs:
             git init -b badges badges
             git -C badges remote add origin "$url"
           fi
+          flags=()
+          # The scheduled run tests the live Azgaar, whose version is unknown
+          [ "$GITHUB_EVENT_NAME" = schedule ] || flags+=(--pinned)
+          # The release workflow recognises a merged release PR by this label too. Its tag may not exist yet.
+          release=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq 'any(.[].labels[]; .name == "release")')
+          [ "$release" != true ] || flags+=(--release)
+          node test/integration/record.mjs badges "$VERSIONS" "${flags[@]}"
           cd badges
-          jq -n --argjson v "$VERSIONS" '{schemaVersion: 1, label: "tested with Kanka CE", message: ($v | join(" · ")), color: "brightgreen"}' > kanka.json
-          git add kanka.json
+          git add kanka.json tested-versions.md
+          [ ! -f azgaar.json ] || git add azgaar.json
           git diff --cached --quiet && exit 0
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Update tested Kanka versions"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Update tested versions"
           git push origin badges
 
   # Single check for branch protection; the matrix job names change with new Kanka releases
