@@ -16,6 +16,15 @@
       "datasourceTemplate": "github-releases",
       "depNameTemplate": "Azgaar/Fantasy-Map-Generator",
       "extractVersionTemplate": "^v(?<version>.+)$"
+    },
+    {
+      "description": "Newest Kanka CE release this package is tested with",
+      "customType": "regex",
+      "managerFilePatterns": ["/^package\\.json$/"],
+      "matchStrings": ["\"kankaVersion\": \"(?<currentValue>[^\"]+)\""],
+      "datasourceTemplate": "docker",
+      "depNameTemplate": "Kanka CE",
+      "packageNameTemplate": "ghcr.io/kanka-ce/kanka-ce"
     }
   ],
   "packageRules": [

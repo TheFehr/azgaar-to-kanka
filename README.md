@@ -17,7 +17,7 @@ Latest tested:
 [![Tested with Azgaar](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/TheFehr/azgaar-to-kanka/badges/azgaar.json)](https://github.com/TheFehr/azgaar-to-kanka/blob/badges/tested-versions.md)
 [![Tested with Kanka CE](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/TheFehr/azgaar-to-kanka/badges/kanka.json)](https://github.com/TheFehr/azgaar-to-kanka/blob/badges/tested-versions.md)
 
-Tested automatically against the three latest releases of Kanka Community Edition. The [tested versions](https://github.com/TheFehr/azgaar-to-kanka/blob/badges/tested-versions.md) list what each release was tested with.
+Tested automatically against the latest release of Kanka Community Edition and the two before it. The [tested versions](https://github.com/TheFehr/azgaar-to-kanka/blob/badges/tested-versions.md) list what each release was tested with.
 
 ## Usage
 
@@ -60,7 +60,7 @@ Add `--campaign` and `KANKA_TOKEN` to a dry run to see what an update would do.
 npm ci
 npm test                            # unit tests
 
-test/integration/kanka.sh up        # newest Kanka in Docker (or KANKA_VERSION=3.17 ...)
+test/integration/kanka.sh up        # latest tested Kanka in Docker (or KANKA_VERSION=3.17 ...)
 npm run test:integration            # importer against that Kanka
 npm run test:e2e                    # full CLI run: live Azgaar + Chromium + Kanka
 test/integration/kanka.sh down

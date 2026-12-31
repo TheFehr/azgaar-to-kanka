@@ -2,12 +2,12 @@
 # Start or stop a throwaway Kanka for the integration tests.
 #   test/integration/kanka.sh up     boots Kanka, writes the API token to test/integration/.token
 #   test/integration/kanka.sh down   removes containers and data
-# Uses the newest Kanka CE release; pick another with KANKA_VERSION=3.17
+# Uses kankaVersion from package.json; pick another with KANKA_VERSION=3.17
 set -euo pipefail
 cd "$(dirname "$0")"
 port=${KANKA_TEST_PORT:-18081}
 if [ "${1:-}" = up ]; then
-  export KANKA_VERSION=${KANKA_VERSION:-$(node versions.mjs 1 | tr -d '[]"')}
+  export KANKA_VERSION=${KANKA_VERSION:-$(node -p 'require("../../package.json").kankaVersion')}
   echo "Kanka CE $KANKA_VERSION"
 else
   export KANKA_VERSION=${KANKA_VERSION:-unused}
