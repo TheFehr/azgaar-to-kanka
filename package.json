@@ -1,7 +1,7 @@
 {
   "name": "azgaar-to-kanka",
   "version": "1.164.2",
-  "azgaarVersion": "1.164.0",
+  "azgaarVersion": "1.165.0",
   "kankaVersion": "4.1",
   "description": "Import Azgaar Fantasy Map Generator worlds into Kanka",
   "scripts": {
