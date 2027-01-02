@@ -28,7 +28,7 @@
   "type": "module",
   "dependencies": {
     "playwright-core": "^1.66.0",
-    "pngjs": "^7.0.0"
+    "pngjs": "^8.0.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
